@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Courses — PPU Admin</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <aside class="sidebar" style="background:#1a1a2e;">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background: linear-gradient(135deg, #e94560, #ff6b6b);">🛡️</div>
+      <h2>PPU Registration</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="dashboard.html" class="nav-link"><span class="icon">📊</span> Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a href="manage-courses.html" class="nav-link active"><span class="icon">📚</span> Manage Courses</a>
+      <a href="manage-prerequisites.html" class="nav-link"><span class="icon">🔗</span> Manage Prerequisites</a>
+      <a href="students-overview.html" class="nav-link"><span class="icon">👥</span> Students Overview</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar" style="background: linear-gradient(135deg, #e94560, #ff6b6b);">AD</div>
+      <div class="user-info">
+        <div class="user-name">Admin</div>
+        <div class="user-role">System Administrator</div>
+      </div>
+      <button class="logout-btn" onclick="window.location.href='../index.html'" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <h1>Manage Courses</h1>
+      <p>Add, edit, or delete courses from the registration system.</p>
+    </div>
+
+    <div class="toolbar fade-in">
+      <div class="toolbar-left">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search courses...">
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-gold" onclick="openAddModal()">+ Add New Course</button>
+      </div>
+    </div>
+
+    <div class="card fade-in">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Title</th>
+              <th>Instructor</th>
+              <th>Credits</th>
+              <th>Capacity</th>
+              <th>Enrolled</th>
+              <th>Prerequisites</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="courses-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="course-modal">
+  <div class="modal" style="max-width: 580px;">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Add New Course</span>
+      <button class="modal-close" onclick="closeModal('course-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label">Course Code *</label>
+          <input type="text" class="form-control" id="f-code" placeholder="e.g. CS101">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Credits *</label>
+          <input type="number" class="form-control" id="f-credits" placeholder="3" min="1" max="6">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Course Title *</label>
+        <input type="text" class="form-control" id="f-title" placeholder="e.g. Introduction to Programming">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Instructor Name</label>
+        <input type="text" class="form-control" id="f-instructor" placeholder="e.g. Dr. Ahmad Hasan">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" id="f-desc" rows="3" placeholder="Short description of the course..." style="resize:vertical;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Capacity *</label>
+        <input type="number" class="form-control" id="f-capacity" placeholder="40" min="1">
+      </div>
+      <div id="form-error" class="alert alert-error" style="display:none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('course-modal')">Cancel</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveCourse()">Save Course</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width: 440px;">
+    <div class="modal-header">
+      <span class="modal-title">🗑️ Delete Course</span>
+      <button class="modal-close" onclick="closeModal('delete-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-error">
+        <span>⚠️</span>
+        <span>This action is permanent. Deleting this course will remove all associated registrations and prerequisite relationships.</span>
+      </div>
+      <div id="delete-info" style="background:var(--gray-50); padding:14px; border-radius:9px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete-btn">Delete Course</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="../js/app.js"></script>
+<script>
+let editingId = null;
+let deleteTargetId = null;
+let searchQuery = '';
+
+function renderTable() {
+  let list = [...COURSES];
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(c => c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.instructor.toLowerCase().includes(q));
+  }
+
+  const tbody = document.getElementById('courses-table');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📭</div><h3>No courses found</h3></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(c => {
+    const pct = getCapacityPercent(c);
+    const full = isFull(c);
+    return `<tr>
+      <td><span class="badge badge-blue">${c.code}</span></td>
+      <td style="font-weight:600; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.title}</td>
+      <td style="font-size:13px; color:var(--gray-600);">${c.instructor}</td>
+      <td style="text-align:center;">${c.credits}</td>
+      <td style="text-align:center; font-weight:600;">${c.capacity}</td>
+      <td>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <div style="width:50px; height:5px; background:var(--gray-100); border-radius:4px; overflow:hidden;">
+            <div style="width:${pct}%; height:100%; background: ${full ? 'var(--red)' : pct > 70 ? 'var(--gold)' : 'var(--green)'}; border-radius:4px;"></div>
+          </div>
+          <span style="font-size:12px;">${c.enrolled}</span>
+        </div>
+      </td>
+      <td>
+        <div style="display:flex; flex-wrap:wrap; gap:4px;">
+          ${c.prereqs.length === 0
+            ? '<span style="font-size:11px; color:var(--gray-400); font-style:italic;">None</span>'
+            : getPrereqNames(c.prereqs).map(p => `<span class="prereq-tag">${p}</span>`).join('')}
+        </div>
+      </td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="openEditModal(${c.id})">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${c.id})">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = '+ Add New Course';
+  document.getElementById('save-btn').textContent = 'Add Course';
+  ['f-code','f-title','f-instructor','f-desc','f-credits','f-capacity'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('form-error').style.display = 'none';
+  openModal('course-modal');
+}
+
+function openEditModal(id) {
+  editingId = id;
+  const c = getCourseById(id);
+  document.getElementById('modal-title').textContent = `✏️ Edit: ${c.code}`;
+  document.getElementById('save-btn').textContent = 'Save Changes';
+  document.getElementById('f-code').value = c.code;
+  document.getElementById('f-title').value = c.title;
+  document.getElementById('f-instructor').value = c.instructor;
+  document.getElementById('f-desc').value = c.description;
+  document.getElementById('f-credits').value = c.credits;
+  document.getElementById('f-capacity').value = c.capacity;
+  document.getElementById('form-error').style.display = 'none';
+  openModal('course-modal');
+}
+
+function saveCourse() {
+  const code = document.getElementById('f-code').value.trim();
+  const title = document.getElementById('f-title').value.trim();
+  const instructor = document.getElementById('f-instructor').value.trim();
+  const desc = document.getElementById('f-desc').value.trim();
+  const credits = parseInt(document.getElementById('f-credits').value);
+  const capacity = parseInt(document.getElementById('f-capacity').value);
+  const errEl = document.getElementById('form-error');
+
+  if (!code || !title || !credits || !capacity) {
+    errEl.innerHTML = '⚠️ Please fill in all required fields.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  if (editingId) {
+    const c = getCourseById(editingId);
+    c.code = code; c.title = title; c.instructor = instructor;
+    c.description = desc; c.credits = credits; c.capacity = capacity;
+    showToast(`Course "${code}" updated successfully.`, 'success');
+  } else {
+    const newId = Math.max(...COURSES.map(c => c.id)) + 1;
+    COURSES.push({ id: newId, code, title, description: desc, credits, capacity, enrolled: 0, prereqs: [], instructor });
+    showToast(`Course "${code}" added successfully.`, 'success');
+  }
+
+  closeModal('course-modal');
+  renderTable();
+}
+
+function openDeleteModal(id) {
+  deleteTargetId = id;
+  const c = getCourseById(id);
+  document.getElementById('delete-info').innerHTML = `
+    <div style="font-weight:700; color:var(--navy); margin-bottom:4px;">${c.title}</div>
+    <div style="color:var(--gray-500); font-size:13px;">${c.code} · ${c.credits} Credits · ${c.enrolled} enrolled</div>
+  `;
+  document.getElementById('confirm-delete-btn').onclick = () => deleteCourse(id);
+  openModal('delete-modal');
+}
+
+function deleteCourse(id) {
+  const c = getCourseById(id);
+  const idx = COURSES.findIndex(c => c.id === id);
+  if (idx !== -1) COURSES.splice(idx, 1);
+  // Remove from students
+  STUDENTS.forEach(s => {
+    s.registered = s.registered.filter(rid => rid !== id);
+    s.completed = s.completed.filter(cid => cid !== id);
+  });
+  // Remove from prereqs
+  COURSES.forEach(c => { c.prereqs = c.prereqs.filter(pid => pid !== id); });
+  closeModal('delete-modal');
+  showToast(`Course "${c.code}" deleted.`, 'success');
+  renderTable();
+}
+
+document.getElementById('search-input').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderTable();
+});
+
+renderTable();
+</script>
+</body>
+</html>

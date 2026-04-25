@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Courses — PPU Registration</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎓</div>
+      <h2>PPU Registration</h2>
+      <span>Student Portal</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-link"><span class="icon">🏠</span> Dashboard</a>
+      <a href="courses.html" class="nav-link"><span class="icon">📚</span> Browse Courses</a>
+      <a href="my-courses.html" class="nav-link active"><span class="icon">📋</span> My Registered Courses</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">MA</div>
+      <div class="user-info">
+        <div class="user-name">mohanad-hrebat</div>
+        <div class="user-role">221010 · Student</div>
+      </div>
+      <button class="logout-btn" onclick="window.location.href='../index.html'" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <h1>My Registered Courses</h1>
+      <p>Manage your current semester registrations. You can drop courses if needed.</p>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+      <div class="card fade-in stagger-1" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+          <div>
+            <div style="font-size:12px; color:var(--gray-500); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Total Courses</div>
+            <div style="font-family:'Playfair Display',serif; font-size:36px; font-weight:900; color:var(--navy);" id="total-courses">—</div>
+          </div>
+          <div style="width:44px; height:44px; background:var(--blue-light); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px;">📋</div>
+        </div>
+      </div>
+      <div class="card fade-in stagger-2" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+          <div>
+            <div style="font-size:12px; color:var(--gray-500); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Total Credits</div>
+            <div style="font-family:'Playfair Display',serif; font-size:36px; font-weight:900; color:var(--navy);" id="total-credits">—</div>
+          </div>
+          <div style="width:44px; height:44px; background:#fef3c7; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px;">📊</div>
+        </div>
+      </div>
+      <div class="card fade-in stagger-3" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+          <div>
+            <div style="font-size:12px; color:var(--gray-500); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Completed</div>
+            <div style="font-family:'Playfair Display',serif; font-size:36px; font-weight:900; color:var(--navy);" id="total-completed">—</div>
+          </div>
+          <div style="width:44px; height:44px; background:var(--green-light); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px;">✅</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTERED COURSES TABLE -->
+    <div class="card fade-in" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <span class="card-title">📋 Current Registrations</span>
+        <a href="courses.html" class="btn btn-gold btn-sm">+ Add Course</a>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Course Title</th>
+              <th>Instructor</th>
+              <th>Credits</th>
+              <th>Enrollment</th>
+              <th>Seats Available</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="registered-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- COMPLETED COURSES TABLE -->
+    <div class="card fade-in">
+      <div class="card-header">
+        <span class="card-title">✅ Completed Courses</span>
+        <span style="font-size:12px; color:var(--gray-500);">These count toward prerequisite satisfaction</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Course Title</th>
+              <th>Credits</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="completed-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- DROP CONFIRM MODAL -->
+<div class="modal-overlay" id="drop-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">⚠️ Drop Course</span>
+      <button class="modal-close" onclick="closeModal('drop-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-warning">
+        <span>⚠️</span>
+        <span>Are you sure you want to drop this course? This will free up your seat and you'll need to re-register if you change your mind.</span>
+      </div>
+      <div id="drop-course-info" style="background:var(--gray-50); padding:14px; border-radius:9px; font-size:14px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('drop-modal')">Cancel</button>
+      <button class="btn btn-danger" id="confirm-drop-btn">Drop Course</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/app.js"></script>
+<script>
+let dropTargetId = null;
+
+function renderPage() {
+  const student = CURRENT_STUDENT;
+  const regCourses = student.registered.map(getCourseById).filter(Boolean);
+  const compCourses = student.completed.map(getCourseById).filter(Boolean);
+  const totalCredits = regCourses.reduce((s, c) => s + c.credits, 0);
+
+  document.getElementById('total-courses').textContent = regCourses.length;
+  document.getElementById('total-credits').textContent = totalCredits;
+  document.getElementById('total-completed').textContent = compCourses.length;
+
+  // Registered table
+  const regTable = document.getElementById('registered-table');
+  if (regCourses.length === 0) {
+    regTable.innerHTML = `
+      <tr><td colspan="7">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <h3>No courses registered</h3>
+          <p>Browse available courses and start registering.</p>
+          <br><a href="courses.html" class="btn btn-gold">Browse Courses</a>
+        </div>
+      </td></tr>`;
+  } else {
+    regTable.innerHTML = regCourses.map(c => {
+      const pct = getCapacityPercent(c);
+      const cls = getCapacityClass(c);
+      return `
+      <tr>
+        <td><span class="badge badge-blue">${c.code}</span></td>
+        <td>
+          <div style="font-weight:600; color:var(--navy); font-size:14px;">${c.title}</div>
+          <div style="font-size:11px; color:var(--gray-500); margin-top:2px;">${c.prereqs.length > 0 ? 'Prerequisites: ' + getPrereqNames(c.prereqs).join(', ') : 'No prerequisites'}</div>
+        </td>
+        <td style="font-size:13px;">${c.instructor}</td>
+        <td><span style="font-weight:600">${c.credits}</span> cr.</td>
+        <td>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div style="width:70px; height:5px; background:var(--gray-100); border-radius:4px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background: ${cls === 'high' ? 'var(--red)' : cls === 'mid' ? 'var(--gold)' : 'var(--green)'}; border-radius:4px;"></div>
+            </div>
+            <span style="font-size:12px; color:var(--gray-600);">${c.enrolled}/${c.capacity}</span>
+          </div>
+        </td>
+        <td>
+          <span style="font-weight:600; color: ${c.capacity - c.enrolled <= 3 ? 'var(--red)' : 'var(--green)'};">
+            ${c.capacity - c.enrolled} seats
+          </span>
+        </td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="openDropModal(${c.id})">Drop</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Completed table
+  const compTable = document.getElementById('completed-table');
+  if (compCourses.length === 0) {
+    compTable.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--gray-500);">No completed courses yet.</td></tr>`;
+  } else {
+    compTable.innerHTML = compCourses.map(c => `
+      <tr>
+        <td><span class="badge badge-green">${c.code}</span></td>
+        <td style="font-weight:500; color:var(--navy);">${c.title}</td>
+        <td>${c.credits} cr.</td>
+        <td><span class="badge badge-green">✓ Passed</span></td>
+      </tr>
+    `).join('');
+  }
+}
+
+function openDropModal(courseId) {
+  dropTargetId = courseId;
+  const course = getCourseById(courseId);
+  document.getElementById('drop-course-info').innerHTML = `
+    <div style="font-weight:700; color:var(--navy); font-size:15px; margin-bottom:4px;">${course.title}</div>
+    <div style="color:var(--gray-500); font-size:13px;">${course.code} · ${course.credits} Credit Hours</div>
+  `;
+  document.getElementById('confirm-drop-btn').onclick = () => confirmDrop(courseId);
+  openModal('drop-modal');
+}
+
+function confirmDrop(courseId) {
+  const student = CURRENT_STUDENT;
+  const course = getCourseById(courseId);
+  student.registered = student.registered.filter(id => id !== courseId);
+  course.enrolled--;
+  closeModal('drop-modal');
+  showToast(`Successfully dropped ${course.code}.`, 'success');
+  renderPage();
+}
+
+renderPage();
+</script>
+</body>
+</html>

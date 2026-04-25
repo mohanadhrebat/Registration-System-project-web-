@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Browse Courses — PPU Registration</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1.5px solid var(--gray-200);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  background: white;
+  color: var(--gray-600);
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+.filter-chip.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+}
+.filter-chip:hover:not(.active) {
+  border-color: var(--navy-light);
+  color: var(--navy-light);
+}
+.results-count {
+  color: var(--gray-500);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+</style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-img">
+        <img src="../images/logo_ppu.jpg" alt="PPU Logo">
+      </div>
+      <h2>PPU Registration</h2>
+      <span>Student Portal</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-link"><span class="icon">🏠</span> Dashboard</a>
+      <a href="courses.html" class="nav-link active"><span class="icon">📚</span> Browse Courses</a>
+      <a href="my-courses.html" class="nav-link"><span class="icon">📋</span> My Registered Courses</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">MA</div>
+      <div class="user-info">
+        <div class="user-name">mohanad-hrebat</div>
+        <div class="user-role">221010 · Student</div>
+      </div>
+      <button class="logout-btn" onclick="window.location.href='../index.html'" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <h1>Browse Courses</h1>
+      <p>Explore available courses, check prerequisites, and register for your semester.</p>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar fade-in">
+      <div class="toolbar-left">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search by course code or title...">
+        </div>
+        <select class="form-control" id="sort-select" style="width:170px; padding: 8px 12px; font-size:13px;">
+          <option value="code">Sort by Code</option>
+          <option value="title">Sort by Title</option>
+          <option value="seats">Sort by Seats</option>
+        </select>
+      </div>
+      <div class="toolbar-right" id="count-display" style="color:var(--gray-500); font-size:13px;"></div>
+    </div>
+
+    <!-- FILTER CHIPS -->
+    <div class="filter-bar fade-in">
+      <button class="filter-chip active" data-filter="all">All Courses</button>
+      <button class="filter-chip" data-filter="available">✅ Available to Register</button>
+      <button class="filter-chip" data-filter="open">📂 Has Open Seats</button>
+      <button class="filter-chip" data-filter="registered">🔖 Already Registered</button>
+      <button class="filter-chip" data-filter="completed">✓ Completed</button>
+    </div>
+
+    <!-- COURSES GRID -->
+    <div class="courses-grid" id="courses-grid"></div>
+    <div id="empty-state" class="empty-state" style="display:none;">
+      <div class="empty-icon">📭</div>
+      <h3>No courses found</h3>
+      <p>Try adjusting your search or filter.</p>
+    </div>
+  </main>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="register-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-course-title">Register for Course</span>
+      <button class="modal-close" onclick="closeModal('register-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-alert" class="alert" style="display:none;"></div>
+      <div id="modal-details"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('register-modal')">Cancel</button>
+      <button class="btn btn-success" id="confirm-register-btn">✓ Confirm Registration</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="../js/app.js"></script>
+<script>
+let currentFilter = 'all';
+let currentSearch = '';
+let currentSort = 'code';
+let selectedCourseId = null;
+
+function renderCourses() {
+  const student = CURRENT_STUDENT;
+  let list = [...COURSES];
+
+  // Filter
+  if (currentFilter === 'available') {
+    list = list.filter(c => !isRegistered(c.id, student) && !student.completed.includes(c.id) && hasPrereqsMet(c, student) && !isFull(c));
+  } else if (currentFilter === 'open') {
+    list = list.filter(c => !isFull(c));
+  } else if (currentFilter === 'registered') {
+    list = list.filter(c => isRegistered(c.id, student));
+  } else if (currentFilter === 'completed') {
+    list = list.filter(c => student.completed.includes(c.id));
+  }
+
+  // Search
+  if (currentSearch) {
+    const q = currentSearch.toLowerCase();
+    list = list.filter(c => c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
+  }
+
+  // Sort
+  if (currentSort === 'title') list.sort((a,b) => a.title.localeCompare(b.title));
+  else if (currentSort === 'seats') list.sort((a,b) => (b.capacity - b.enrolled) - (a.capacity - a.enrolled));
+  else list.sort((a,b) => a.code.localeCompare(b.code));
+
+  const grid = document.getElementById('courses-grid');
+  const empty = document.getElementById('empty-state');
+  document.getElementById('count-display').textContent = `${list.length} course${list.length !== 1 ? 's' : ''}`;
+
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  grid.innerHTML = list.map(course => {
+    const reg = isRegistered(course.id, student);
+    const done = student.completed.includes(course.id);
+    const full = isFull(course);
+    const prereqMet = hasPrereqsMet(course, student);
+    const pct = getCapacityPercent(course);
+    const cls = getCapacityClass(course);
+    const prereqNames = getPrereqNames(course.prereqs);
+
+    let statusBadge = '';
+    if (done) statusBadge = `<span class="badge badge-green">✓ Completed</span>`;
+    else if (reg) statusBadge = `<span class="badge badge-blue">🔖 Registered</span>`;
+    else if (full) statusBadge = `<span class="badge badge-red">Full</span>`;
+    else if (!prereqMet) statusBadge = `<span class="badge badge-gold">Prereq Needed</span>`;
+    else statusBadge = `<span class="badge badge-green">Open</span>`;
+
+    let actionBtn = '';
+    if (done) {
+      actionBtn = `<button class="btn btn-outline btn-sm" disabled style="opacity:0.5">✓ Completed</button>`;
+    } else if (reg) {
+      actionBtn = `<button class="btn btn-danger btn-sm" onclick="dropCourse(${course.id})">Drop</button>`;
+    } else if (full) {
+      actionBtn = `<button class="btn btn-outline btn-sm" disabled style="opacity:0.5">Course Full</button>`;
+    } else if (!prereqMet) {
+      actionBtn = `<button class="btn btn-outline btn-sm" disabled style="opacity:0.5">Prerequisites Not Met</button>`;
+    } else {
+      actionBtn = `<button class="btn btn-gold btn-sm" onclick="openRegisterModal(${course.id})">+ Register</button>`;
+    }
+
+    return `
+    <div class="course-card fade-in">
+      <div class="course-card-header">
+        <div class="course-code">${course.code}</div>
+        <div class="course-title">${course.title}</div>
+      </div>
+      <div class="course-card-body">
+        <p class="course-desc">${course.description}</p>
+        <div class="course-meta">
+          <div class="meta-item"><span class="meta-icon">📖</span> ${course.credits} Credits</div>
+          <div class="meta-item"><span class="meta-icon">👤</span> ${course.instructor}</div>
+          <div class="meta-item"><span class="meta-icon">🪑</span> ${course.capacity - course.enrolled} seats left</div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--gray-500); margin-bottom:4px;">
+            <span>Capacity</span><span>${pct}%</span>
+          </div>
+          <div class="capacity-bar">
+            <div class="capacity-fill ${cls}" style="width:${pct}%"></div>
+          </div>
+        </div>
+        ${course.prereqs.length > 0 ? `
+          <div style="margin-bottom: 6px;">
+            <div style="font-size:11px; color:var(--gray-500); margin-bottom:5px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Prerequisites</div>
+            <div class="prereq-list">
+              ${prereqNames.map(p => `<span class="prereq-tag">${p}</span>`).join('')}
+            </div>
+          </div>
+        ` : '<div style="font-size:11px; color:var(--gray-400); font-style:italic;">No prerequisites</div>'}
+      </div>
+      <div class="course-card-footer">
+        ${statusBadge}
+        ${actionBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openRegisterModal(courseId) {
+  selectedCourseId = courseId;
+  const course = getCourseById(courseId);
+  const student = CURRENT_STUDENT;
+
+  document.getElementById('modal-course-title').textContent = `Register for ${course.code}`;
+  const alert = document.getElementById('modal-alert');
+  alert.style.display = 'none';
+
+  document.getElementById('modal-details').innerHTML = `
+    <div style="background:var(--gray-50); border-radius:10px; padding:16px; margin-bottom:16px;">
+      <div style="font-family:'Playfair Display',serif; font-size:18px; color:var(--navy); font-weight:700; margin-bottom:6px;">${course.title}</div>
+      <div style="font-size:12px; color:var(--gray-500); margin-bottom:14px;">${course.code} · ${course.credits} Credit Hours</div>
+      <p style="font-size:13px; color:var(--gray-700); line-height:1.6;">${course.description}</p>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div style="background:var(--blue-light); border-radius:8px; padding:12px;">
+        <div style="font-size:11px; color:var(--blue); font-weight:600; margin-bottom:4px;">AVAILABLE SEATS</div>
+        <div style="font-size:22px; font-weight:700; color:var(--navy);">${course.capacity - course.enrolled}</div>
+        <div style="font-size:11px; color:var(--gray-500);">of ${course.capacity} total</div>
+      </div>
+      <div style="background:var(--green-light); border-radius:8px; padding:12px;">
+        <div style="font-size:11px; color:var(--green); font-weight:600; margin-bottom:4px;">PREREQUISITES</div>
+        <div style="font-size:14px; font-weight:600; color:var(--navy);">${course.prereqs.length === 0 ? 'None required' : getPrereqNames(course.prereqs).join(', ')}</div>
+        <div style="font-size:11px; color:var(--green);">✓ All met</div>
+      </div>
+    </div>
+  `;
+
+  openModal('register-modal');
+
+  document.getElementById('confirm-register-btn').onclick = () => confirmRegister(courseId);
+}
+
+function confirmRegister(courseId) {
+  const course = getCourseById(courseId);
+  const student = CURRENT_STUDENT;
+
+  if (isRegistered(courseId, student)) {
+    showToast('You are already registered for this course.', 'warning'); return;
+  }
+  if (isFull(course)) {
+    showToast('This course is full.', 'error'); return;
+  }
+  if (!hasPrereqsMet(course, student)) {
+    showToast('Prerequisites not met.', 'error'); return;
+  }
+
+  // Simulate registration
+  student.registered.push(courseId);
+  course.enrolled++;
+  closeModal('register-modal');
+  showToast(`Successfully registered for ${course.code}!`, 'success');
+  renderCourses();
+}
+
+function dropCourse(courseId) {
+  const course = getCourseById(courseId);
+  const student = CURRENT_STUDENT;
+  if (!confirm(`Are you sure you want to drop ${course.code} - ${course.title}?`)) return;
+  student.registered = student.registered.filter(id => id !== courseId);
+  course.enrolled--;
+  showToast(`Dropped ${course.code} successfully.`, 'success');
+  renderCourses();
+}
+
+// Event listeners
+document.getElementById('search-input').addEventListener('input', (e) => {
+  currentSearch = e.target.value;
+  renderCourses();
+});
+
+document.getElementById('sort-select').addEventListener('change', (e) => {
+  currentSort = e.target.value;
+  renderCourses();
+});
+
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    renderCourses();
+  });
+});
+
+renderCourses();
+</script>
+</body>
+</html>

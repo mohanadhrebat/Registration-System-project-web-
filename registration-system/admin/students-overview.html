@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Students Overview — PPU Admin</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <aside class="sidebar" style="background:#1a1a2e;">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background: linear-gradient(135deg, #e94560, #ff6b6b);">🛡️</div>
+      <h2>PPU Registration</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="dashboard.html" class="nav-link"><span class="icon">📊</span> Dashboard</a>
+      <div class="nav-section-label">Management</div>
+      <a href="manage-courses.html" class="nav-link"><span class="icon">📚</span> Manage Courses</a>
+      <a href="manage-prerequisites.html" class="nav-link"><span class="icon">🔗</span> Manage Prerequisites</a>
+      <a href="students-overview.html" class="nav-link active"><span class="icon">👥</span> Students Overview</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar" style="background: linear-gradient(135deg, #e94560, #ff6b6b);">AD</div>
+      <div class="user-info">
+        <div class="user-name">Admin</div>
+        <div class="user-role">System Administrator</div>
+      </div>
+      <button class="logout-btn" onclick="window.location.href='../index.html'" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-header fade-in">
+      <h1>Students Overview</h1>
+      <p>View all student accounts and their registration details.</p>
+    </div>
+
+    <div class="toolbar fade-in">
+      <div class="toolbar-left">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search by name, number, or email...">
+        </div>
+        <select class="form-control" id="filter-select" style="width:180px; padding:8px 12px; font-size:13px;">
+          <option value="all">All Students</option>
+          <option value="active">With Registrations</option>
+          <option value="none">No Registrations</option>
+        </select>
+      </div>
+      <div style="font-size:13px; color:var(--gray-500);" id="count-display"></div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="card fade-in">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Number</th>
+              <th>Email</th>
+              <th>Registered Courses</th>
+              <th>Completed</th>
+              <th>Total Credits</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="students-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- STUDENT DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width: 620px;">
+    <div class="modal-header">
+      <span class="modal-title" id="detail-name">Student Details</span>
+      <button class="modal-close" onclick="closeModal('detail-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body" style="max-height: 70vh; overflow-y: auto;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="../js/app.js"></script>
+<script>
+let searchQuery = '';
+let filterMode = 'all';
+
+function renderTable() {
+  let list = [...STUDENTS];
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.number.includes(q) ||
+      s.email.toLowerCase().includes(q)
+    );
+  }
+
+  if (filterMode === 'active') list = list.filter(s => s.registered.length > 0);
+  else if (filterMode === 'none') list = list.filter(s => s.registered.length === 0);
+
+  document.getElementById('count-display').textContent = `${list.length} student${list.length !== 1 ? 's' : ''}`;
+
+  const tbody = document.getElementById('students-table');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><h3>No students found</h3></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(s => {
+    const regCourses = s.registered.map(getCourseById).filter(Boolean);
+    const compCourses = s.completed.map(getCourseById).filter(Boolean);
+    const totalCredits = regCourses.reduce((sum, c) => sum + c.credits, 0);
+    const initials = s.name.split(' ').map(n => n[0]).join('').slice(0, 2);
+
+    return `<tr>
+      <td>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; background: linear-gradient(135deg, var(--navy-light), var(--navy)); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:12px; font-weight:700; flex-shrink:0;">${initials}</div>
+          <div>
+            <div style="font-weight:600; color:var(--navy); font-size:14px;">${s.name}</div>
+          </div>
+        </div>
+      </td>
+      <td><span style="font-family:monospace; font-size:12px; background:var(--gray-100); padding:3px 8px; border-radius:4px;">${s.number}</span></td>
+      <td style="color:var(--gray-500); font-size:13px;">${s.email}</td>
+      <td>
+        ${regCourses.length === 0
+          ? '<span style="color:var(--gray-400); font-size:12px; font-style:italic;">None</span>'
+          : `<div style="display:flex; flex-wrap:wrap; gap:4px;">${regCourses.map(c => `<span class="badge badge-blue">${c.code}</span>`).join('')}</div>`
+        }
+      </td>
+      <td>
+        ${compCourses.length === 0
+          ? '<span style="color:var(--gray-400); font-size:12px; font-style:italic;">None</span>'
+          : `<div style="display:flex; flex-wrap:wrap; gap:4px;">${compCourses.map(c => `<span class="badge badge-green">${c.code}</span>`).join('')}</div>`
+        }
+      </td>
+      <td><span style="font-weight:700; color:var(--navy);">${totalCredits}</span> <span style="font-size:12px; color:var(--gray-500);">cr.</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openDetail(${s.id})">View Details</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openDetail(studentId) {
+  const s = STUDENTS.find(st => st.id === studentId);
+  const regCourses = s.registered.map(getCourseById).filter(Boolean);
+  const compCourses = s.completed.map(getCourseById).filter(Boolean);
+  const totalCredits = regCourses.reduce((sum, c) => sum + c.credits, 0);
+  const initials = s.name.split(' ').map(n => n[0]).join('').slice(0, 2);
+
+  document.getElementById('detail-name').textContent = s.name;
+  document.getElementById('detail-body').innerHTML = `
+    <!-- Student Info -->
+    <div style="display:flex; align-items:center; gap:16px; background:var(--gray-50); padding:18px; border-radius:10px; margin-bottom:20px;">
+      <div style="width:54px; height:54px; background: linear-gradient(135deg, var(--navy-light), var(--navy)); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:20px; font-weight:700; flex-shrink:0;">${initials}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:var(--navy);">${s.name}</div>
+        <div style="color:var(--gray-500); font-size:13px; margin-top:2px;">${s.number} · ${s.email}</div>
+      </div>
+      <div style="margin-left:auto; text-align:right;">
+        <div style="font-size:24px; font-weight:900; color:var(--navy); font-family:'Playfair Display',serif;">${totalCredits}</div>
+        <div style="font-size:11px; color:var(--gray-500);">Credit Hours</div>
+      </div>
+    </div>
+
+    <!-- Registered Courses -->
+    <div style="margin-bottom:18px;">
+      <div style="font-size:13px; font-weight:700; color:var(--navy); margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+        📋 Registered Courses <span class="badge badge-blue">${regCourses.length}</span>
+      </div>
+      ${regCourses.length === 0 
+        ? '<div style="color:var(--gray-500); font-size:13px; font-style:italic; padding:10px 0;">No courses registered.</div>'
+        : `<div style="display:flex; flex-direction:column; gap:8px;">
+          ${regCourses.map(c => `
+            <div style="background:white; border:1.5px solid var(--gray-100); border-radius:9px; padding:12px 14px; display:flex; align-items:center; gap:12px;">
+              <span class="badge badge-blue">${c.code}</span>
+              <div style="flex:1;">
+                <div style="font-weight:600; font-size:13px;">${c.title}</div>
+                <div style="font-size:11px; color:var(--gray-500);">${c.instructor} · ${c.credits} Credits</div>
+              </div>
+              <div style="font-size:12px; color:${isFull(c) ? 'var(--red)' : 'var(--green)'}; font-weight:600;">${c.capacity - c.enrolled} seats left</div>
+            </div>
+          `).join('')}
+        </div>`
+      }
+    </div>
+
+    <!-- Completed Courses -->
+    <div>
+      <div style="font-size:13px; font-weight:700; color:var(--navy); margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+        ✅ Completed Courses <span class="badge badge-green">${compCourses.length}</span>
+      </div>
+      ${compCourses.length === 0
+        ? '<div style="color:var(--gray-500); font-size:13px; font-style:italic; padding:10px 0;">No completed courses.</div>'
+        : `<div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${compCourses.map(c => `
+            <div style="background:var(--green-light); border:1px solid rgba(22,163,74,0.2); border-radius:8px; padding:8px 12px; display:flex; align-items:center; gap:8px;">
+              <span style="color:var(--green);">✓</span>
+              <div>
+                <div style="font-size:12px; font-weight:700; color:var(--green);">${c.code}</div>
+                <div style="font-size:11px; color:var(--gray-700);">${c.title}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>`
+      }
+    </div>
+  `;
+  openModal('detail-modal');
+}
+
+document.getElementById('search-input').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  renderTable();
+});
+
+document.getElementById('filter-select').addEventListener('change', (e) => {
+  filterMode = e.target.value;
+  renderTable();
+});
+
+renderTable();
+</script>
+</body>
+</html>
