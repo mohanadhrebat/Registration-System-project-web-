@@ -162,7 +162,7 @@ $prerequisites = $conn->query($prerequisitesSql)->fetch_all(MYSQLI_ASSOC);
             <div class="box prerequisite-create">
                 <h2 class="section-title">Add Prerequisite</h2>
 
-                <form class="prerequisite-create-form" action="" method="post">
+                <form class="prerequisite-create-form" action="" method="post" onsubmit="return addPrerequisiteAjax(this);">
                     <input type="hidden" name="action" value="add">
 
                     <label class="prerequisite-create-label">Course</label>
@@ -218,12 +218,11 @@ $prerequisites = $conn->query($prerequisitesSql)->fetch_all(MYSQLI_ASSOC);
                                         <?php echo e($prerequisite["prerequisite_title"]); ?>
                                     </td>
                                     <td>
-                                        <form class="prerequisite-delete-form" action="" method="post" onsubmit="return confirm('Are you sure you want to delete this prerequisite?');">
-                                            <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="course_id" value="<?php echo e($prerequisite["course_id"]); ?>">
-                                            <input type="hidden" name="prerequisite_course_id" value="<?php echo e($prerequisite["prerequisite_course_id"]); ?>">
-                                            <button class="prerequisite-delete-button" type="submit">Delete</button>
-                                        </form>
+                                        <button
+                                            class="prerequisite-delete-button"
+                                            type="button"
+                                            onclick="deletePrerequisiteAjax('<?php echo e($prerequisite["course_id"]); ?>-<?php echo e($prerequisite["prerequisite_course_id"]); ?>', this)"
+                                        >Delete</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -238,6 +237,6 @@ $prerequisites = $conn->query($prerequisitesSql)->fetch_all(MYSQLI_ASSOC);
 
 </section>
 
-<script src="../js/app.js"></script>
+<script src="../js/app.js?v=<?php echo filemtime("../js/app.js"); ?>"></script>
 </body>
 </html>

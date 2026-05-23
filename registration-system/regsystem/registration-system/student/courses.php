@@ -222,10 +222,7 @@ $courses = $coursesStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                         <?php elseif ($seats <= 0): ?>
                             <button class="full" type="button" disabled>Full</button>
                         <?php else: ?>
-                            <form action="" method="post">
-                                <input type="hidden" name="course_id" value="<?php echo e($course["id"]); ?>">
-                                <button type="submit">Register</button>
-                            </form>
+                            <button type="button" onclick="registerCourseAjax(<?php echo e($course["id"]); ?>, this)">Register</button>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -236,7 +233,7 @@ $courses = $coursesStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 </section>
 
-<script src="../js/app.js"></script>
+<script src="../js/app.js?v=<?php echo filemtime("../js/app.js"); ?>"></script>
 <?php if ($message !== ""): ?>
     <script>
         alert("<?php echo e($message); ?>");

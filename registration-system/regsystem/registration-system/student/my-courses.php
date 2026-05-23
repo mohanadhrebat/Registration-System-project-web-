@@ -162,10 +162,7 @@ $completedCourses = $completedStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                                 <td><?php echo e($course["description"]); ?></td>
                                 <td><?php echo e(max(0, $seats)); ?></td>
                                 <td>
-                                    <form action="" method="post" onsubmit="return confirm('Are you sure you want to drop this course?');">
-                                        <input type="hidden" name="course_id" value="<?php echo e($course["id"]); ?>">
-                                        <button type="submit">Drop</button>
-                                    </form>
+                                    <button type="button" onclick="dropCourseAjax(<?php echo e($course["id"]); ?>, this)">Drop</button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -210,6 +207,6 @@ $completedCourses = $completedStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 </section>
 
-<script src="../js/app.js"></script>
+<script src="../js/app.js?v=<?php echo filemtime("../js/app.js"); ?>"></script>
 </body>
 </html>

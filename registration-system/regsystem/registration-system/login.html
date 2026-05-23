@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Registration System</title>
+
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+
+    <section class="login-page" action="" >
+
+        <div class="info-box">
+            <img src="images/logo_ppu.jpg" alt="PPU Logo">
+
+            <h1>PPU Registration System</h1>
+
+            <p>Student Course Registration System</p>
+        </div>
+
+        <form class="login-form" id="loginForm" action="" method="post" >
+
+            <h2>Login</h2>
+
+            <div class="role-box">
+                <button type="button" class="role-btn active" id="studentBtn">
+                    Student
+                </button>
+
+                <button type="button" class="role-btn" id="adminBtn">
+                    Admin
+                </button>
+            </div>
+
+            <label id="userLabel">Student Email</label>
+
+            <input type="text" id="email" placeholder="Enter student Email">
+
+            <label>Password</label>
+
+            <input type="password" id="password" placeholder="Enter password">
+
+            <p class="error" id="errorMsg">
+                Invalid login information
+            </p>
+
+            <button type="submit" class="login-btn">
+                Login
+            </button>
+
+          
+
+        </form>
+
+    </section>
+    <script src="./js/app.js"></script>
+    
+
+</body>
+</html>

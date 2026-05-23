@@ -145,7 +145,7 @@ $courses = $conn->query($coursesSql)->fetch_all(MYSQLI_ASSOC);
         <div class="box course-create">
             <h2 class="section-title">Add New Course</h2>
 
-            <form class="course-create-form" action="" method="post">
+            <form class="course-create-form" action="" method="post" onsubmit="return addCourseAjax(this);">
                 <input type="hidden" name="action" value="add">
                 <input class="course-create-input" type="text" name="course_code" id="courseCode" placeholder="Course Code">
                 <input class="course-create-input" type="text" name="title" id="courseTitle" placeholder="Course Title">
@@ -191,11 +191,7 @@ $courses = $conn->query($coursesSql)->fetch_all(MYSQLI_ASSOC);
                                 <td><?php echo e($course["capacity"]); ?></td>
                                 <td><?php echo e($course["enrolled"]); ?></td>
                                 <td>
-                                    <form class="course-delete-form" action="" method="post" onsubmit="return confirm('Are you sure you want to delete this course?');">
-                                        <input type="hidden" name="action" value="delete">
-                                        <input type="hidden" name="course_id" value="<?php echo e($course["id"]); ?>">
-                                        <button class="course-delete-button" type="submit">Delete</button>
-                                    </form>
+                                    <button class="course-delete-button" type="button" onclick="deleteCourseAjax(<?php echo e($course["id"]); ?>, this)">Delete</button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -208,6 +204,6 @@ $courses = $conn->query($coursesSql)->fetch_all(MYSQLI_ASSOC);
 
 </section>
 
-<script src="../js/app.js"></script>
+<script src="../js/app.js?v=<?php echo filemtime("../js/app.js"); ?>"></script>
 </body>
 </html>

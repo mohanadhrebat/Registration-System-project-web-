@@ -1,4 +1,3 @@
-// LOGIN PAGE
 
 let form = document.querySelector(".login-form");
 
@@ -54,14 +53,12 @@ if(form){
     });
 }
 
-// LOGOUT BUTTON IN DASHBOARD STUDENT
 
 function logout(){
     window.location.href = "../../auth/logout.php";
 }
 
 
-// COURSES PAGE
 
 let courseSearch=document.querySelector("#courseSearch");
 
@@ -90,7 +87,6 @@ function registerCourse(btn){
     alert("Course registered successfully");
 }
 
-// MY COURSES PAGE
 
 function dropCourse(btn){
     let answer=confirm("Are you sure you want to drop this course?");
@@ -103,13 +99,11 @@ function dropCourse(btn){
     }
 }
 
-// ADMIN DASHBOARD
 
 function adminLogout(){
     window.location.href="../../auth/logout.php";
 }
 
-// MANAGE COURSES PAGE
 
 let courseForm=document.querySelector(".course-form");
 
@@ -175,7 +169,6 @@ if(manageCourseSearch){
 }
 
 
-// MANAGE PREREQUISITES PAGE
 
 let prereqForm=document.querySelector(".prereq-form");
 
@@ -220,7 +213,6 @@ function deletePrereq(btn){
     }
 }
 
-// STUDENTS OVERVIEW PAGE
 
 let studentSearch=document.querySelector("#studentSearch");
 
@@ -241,3 +233,216 @@ if(studentSearch){
         });
     });
 }
+
+
+window.registerCourseAjax = function(courseId, btn){
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                btn.innerHTML = "Registered";
+                btn.classList.add("registered");
+                btn.disabled = true;
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../registration/register_course.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send("course_id=" + encodeURIComponent(courseId));
+};
+
+
+window.dropCourseAjax = function(courseId, btn){
+    var answer = confirm("Are you sure you want to drop this course?");
+
+    if (!answer) {
+        return;
+    }
+
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                var row = btn.closest("tr");
+                row.remove();
+
+                var totalCourses = document.querySelector("#totalCourses");
+
+                if (totalCourses) {
+                    totalCourses.innerHTML = parseInt(totalCourses.innerHTML, 10) - 1;
+                }
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../registration/drop_course.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send("course_id=" + encodeURIComponent(courseId));
+};
+
+
+window.deleteCourseAjax = function(courseId, btn){
+    var answer = confirm("Are you sure you want to delete this course?");
+
+    if (!answer) {
+        return;
+    }
+
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                var row = btn.closest("tr");
+                row.remove();
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../courses/delete_courses.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send("course_id=" + encodeURIComponent(courseId));
+};
+
+
+window.addCourseAjax = function(form){
+    var courseCode = document.querySelector("#courseCode").value;
+    var title = document.querySelector("#courseTitle").value;
+    var description = document.querySelector("#courseDescription").value;
+    var capacity = document.querySelector("#courseCapacity").value;
+
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                form.reset();
+                location.reload();
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../courses/add_courses.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send(
+        "course_code=" + encodeURIComponent(courseCode) +
+        "&title=" + encodeURIComponent(title) +
+        "&description=" + encodeURIComponent(description) +
+        "&capacity=" + encodeURIComponent(capacity)
+    );
+
+    return false;
+};
+
+
+window.addPrerequisiteAjax = function(form){
+    var courseId = document.querySelector("#mainCourse").value;
+    var prerequisiteCourseId = document.querySelector("#preCourse").value;
+
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                form.reset();
+                location.reload();
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../courses/add_prerequisties.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send(
+        "course_id=" + encodeURIComponent(courseId) +
+        "&prerequisite_course_id=" + encodeURIComponent(prerequisiteCourseId)
+    );
+
+    return false;
+};
+
+
+window.deletePrerequisiteAjax = function(id, btn){
+    var answer = confirm("Are you sure you want to delete this prerequisite?");
+
+    if (!answer) {
+        return;
+    }
+
+    var xmlhttp;
+
+    if (window.XMLHttpRequest) {
+        xmlhttp = new XMLHttpRequest();
+    } else {
+        xmlhttp = new ActiveXObject("Microsoft.XMLHTTP");
+    }
+
+    xmlhttp.onreadystatechange = function() {
+        if (xmlhttp.readyState == 4 && xmlhttp.status == 200) {
+            var response = JSON.parse(xmlhttp.responseText);
+
+            alert(response.message);
+
+            if (response.success == true) {
+                var row = btn.closest("tr");
+                row.remove();
+            }
+        }
+    };
+
+    xmlhttp.open("POST", "../../courses/delete_prerequisites.php", true);
+    xmlhttp.setRequestHeader("Content-type", "application/x-www-form-urlencoded");
+    xmlhttp.send("id=" + encodeURIComponent(id));
+};
